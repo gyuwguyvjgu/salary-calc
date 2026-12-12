@@ -15,6 +15,7 @@ var EXPORTS = ['CITIES', 'CITY_KEYS', 'CUSTOM_CITY_DEFAULT', 'socialInsOf', 'hou
   'BASIC_DEDUCTION', 'MONTH_HOURS', 'YEB_CRITICAL', 'getDayMeta', 'taxOf', 'getMonthHoursFrom',
   'fmtTight', 'keepTier',
   'accumulateTax', 'absenceDeductOf', 'otPayOf', 'isEmployedYear',
+  'PERF_MULT', 'PERF_GRADES', 'perfFactor', 'perfBonusOf', 'attendBonusOf',
   'yebTaxOf', 'yebBracket', 'daysInMonth', 'r2', 'ymd',
   'yebCompare', 'grossForNet',
   'LEDGER_CATS', 'ledgerCat', 'ledgerAmount', 'ledgerSummary', 'ledgerRanking', 'ledgerBalance',
@@ -531,6 +532,50 @@ near(L.otPayOf(20000, L.getMonthHoursFrom(2026, 8, { 8: 1 })) / 2, 20000 / 174,
 ok(L.otPayOf(20000, L.getMonthHoursFrom(2026, 8, { 8: 1 })) / 2
      < L.absenceDeductOf(FIXED, oneHourOff),
    '加班时薪(仅底薪) 低于 缺勤时薪(含绩效补贴)——两套基数，非 bug');
+
+// ═══ 6e. 绩效评级 / 全勤奖 ═══
+section('6e. 绩效评级 / 全勤奖');
+
+// 评级系数：B 是基准，C/D 向下、A/S 向上
+eq(L.perfFactor('S'), 1.30, 'S 级绩效系数 1.30');
+eq(L.perfFactor('A'), 1.15, 'A 级绩效系数 1.15');
+eq(L.perfFactor('B'), 1.00, 'B 级绩效系数 1.00（不变）');
+eq(L.perfFactor('C'), 0.85, 'C 级绩效系数 0.85（-15%）');
+eq(L.perfFactor('D'), 0,    'D 级绩效系数 0（当月绩效清零）');
+eq(L.perfFactor('b'), 1.00, '小写 b 按 B 处理，不打成 0');
+eq(L.perfFactor(''), 1.00,  '空评级按 B 处理');
+eq(L.perfFactor(undefined), 1.00, '未定义评级按 B 处理');
+eq(L.PERF_GRADES.join(''), 'SABCD', '五档评级，顺序 S→D');
+
+// 绩效金额按系数折算，四舍五入到分
+near(L.perfBonusOf(10000, 'S'), 13000, '10,000 绩效 S 级 → 13,000');
+near(L.perfBonusOf(10000, 'A'), 11500, '10,000 绩效 A 级 → 11,500');
+near(L.perfBonusOf(10000, 'B'), 10000, '10,000 绩效 B 级不变');
+near(L.perfBonusOf(10000, 'C'), 8500,  '10,000 绩效 C 级 → 8,500（-15%）');
+near(L.perfBonusOf(10000, 'D'), 0,     '10,000 绩效 D 级 → 0');
+near(L.perfBonusOf(3333, 'C'), 2833.05, 'C 级折算到分：3,333×0.85 = 2,833.05');
+eq(L.perfBonusOf(0, 'S'), 0, '绩效为 0 时乘什么都不发');
+eq(L.perfBonusOf(-500, 'A'), 0, '绩效为负时按 0（不能靠评级变出负数工资）');
+
+// 全勤奖：有应出勤且零缺勤才发，金额完全由调用方给
+eq(L.attendBonusOf(fullMonth, 150), 150, '满勤发 150');
+eq(L.attendBonusOf(fullMonth, 300), 300, '满勤奖金额可改：300 就发 300');
+eq(L.attendBonusOf(fullMonth, 88.88), 88.88, '非整数金额原样发放');
+eq(L.attendBonusOf(oneDayOff, 150), 0, '请 1 天假就不发全勤奖');
+eq(L.attendBonusOf(halfDay, 150), 0, '请半天假也不发');
+eq(L.attendBonusOf(fullMonth, 0), 0, '金额填 0 即等于关掉全勤奖');
+eq(L.attendBonusOf(null, 150), 0, '没有工时数据时不发');
+eq(L.attendBonusOf({ required: 0, absent: 0 }, 150), 0, '整月无工作日（应出勤 0）不发');
+
+// 工作日加班不等于缺勤：多上 2h 仍是满勤
+eq(L.attendBonusOf(L.getMonthHoursFrom(2026, 8, { 5: 10 }), 150), 150,
+   '工作日加班 2h 仍算满勤，照发全勤奖');
+// 休息日来上班也不影响满勤判定
+eq(L.attendBonusOf(L.getMonthHoursFrom(2026, 8, { 8: 8 }), 150), 150,
+   '休息日加班不影响满勤');
+// 只缺 1 小时就没了
+eq(L.attendBonusOf(L.getMonthHoursFrom(2026, 8, { 5: 7 }), 150), 0,
+   '少上 1 小时即失去全勤奖');
 
 // ═══ 7. 社保公积金参数 ═══
 section('7. 社保公积金');

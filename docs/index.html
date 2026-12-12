@@ -510,7 +510,7 @@
   .month-table-wrap::-webkit-scrollbar { height: 4px; }
   .month-table-wrap::-webkit-scrollbar-thumb { background: var(--sep); border-radius: 2px; }
 
-  .month-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 13px; }
+  .month-table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13px; }
   .month-table th, .month-table td { padding: 8px 9px; text-align: right; white-space: nowrap; }
   .month-table thead th {
     font-size: 11.5px; font-weight: 500; color: var(--label-2);
@@ -543,6 +543,14 @@
     font-family: inherit; font-size: 12.5px; color: var(--label); font-variant-numeric: tabular-nums;
   }
   .month-table input:focus { background: var(--blue-tint); box-shadow: var(--focus-ring); }
+  /* 评级列：只放一个字母，给到刚好能点开的宽度 */
+  .month-table select.mi-grade {
+    width: 52px; padding: 3px 4px; border: none; border-radius: 7px;
+    background: var(--field); outline: none; text-align: center;
+    font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--label);
+    -webkit-appearance: none; appearance: none;
+  }
+  .month-table select.mi-grade:focus { background: var(--blue-tint); box-shadow: var(--focus-ring); }
 
   /* ── 说明 ── */
   .note { margin-top: 4px; }
@@ -1572,7 +1580,8 @@
       <div class="group-title">当月收入</div>
       <div class="card list icons">
         <div class="row"><span class="row-icon ic-blue">薪</span><span class="row-label">底薪<span class="sub" id="attendNote"></span></span><span class="row-value dark" id="rowBase">¥0.00</span></div>
-        <div class="row"><span class="row-icon ic-orange">奖</span><span class="row-label">绩效奖金</span><span class="row-value dark" id="rowBonus">¥0.00</span></div>
+        <div class="row"><span class="row-icon ic-orange">奖</span><span class="row-label">绩效奖金<span class="sub" id="bonusNote"></span></span><span class="row-value dark" id="rowBonus">¥0.00</span></div>
+        <div class="row" id="rowAttendLine"><span class="row-icon ic-green">勤</span><span class="row-label">全勤奖<span class="sub" id="attendBonusNote"></span></span><span class="row-value pos" id="rowAttend">¥0.00</span></div>
         <div class="row"><span class="row-icon ic-teal">补</span><span class="row-label">补贴</span><span class="row-value dark" id="rowSubsidy">¥0.00</span></div>
         <div class="row"><span class="row-icon ic-purple">加</span><span class="row-label">加班费<span class="sub" id="otNote"></span></span><span class="row-value dark" id="rowOT">¥0.00</span></div>
         <div class="row" id="rowAbsenceLine"><span class="row-icon ic-red">假</span><span class="row-label">缺勤扣款<span class="sub" id="absNote"></span></span><span class="row-value neg" id="rowAbsence">-¥0.00</span></div>
@@ -1620,13 +1629,23 @@
           <span class="row-money"><input type="number" inputmode="decimal" class="row-input" id="baseSalary" placeholder="0.00" step="0.01" min="0" oninput="calc()"></span></div>
         <div class="row"><span class="row-icon ic-orange">奖</span><span class="row-label">绩效奖金</span>
           <span class="row-money"><input type="number" inputmode="decimal" class="row-input" id="bonus" placeholder="0.00" step="0.01" min="0" oninput="calc()"></span></div>
+        <div class="row"><span class="row-icon ic-orange">评</span><span class="row-label">绩效评级<span class="sub" id="perfNote"></span></span>
+          <select class="row-select" id="perfGrade" onchange="calc()" style="width:auto;">
+            <option value="S">S（绩效 +30%）</option>
+            <option value="A">A（绩效 +15%）</option>
+            <option value="B">B（绩效不变）</option>
+            <option value="C">C（绩效 -15%）</option>
+            <option value="D">D（绩效清零）</option>
+          </select></div>
+        <div class="row"><span class="row-icon ic-green">勤</span><span class="row-label">全勤奖<span class="sub">满勤才发</span></span>
+          <span class="row-money"><input type="number" inputmode="decimal" class="row-input" id="attendBonus" placeholder="150" step="0.01" min="0" oninput="calc()"></span></div>
         <div class="row"><span class="row-icon ic-teal">补</span><span class="row-label">补贴</span>
           <span class="row-money"><input type="number" inputmode="decimal" class="row-input" id="subsidy" placeholder="0.00" step="0.01" min="0" oninput="calc()"></span></div>
         <div class="row"><span class="row-icon ic-pink">年</span><span class="row-label">年终奖</span>
           <span class="row-money"><input type="number" inputmode="decimal" class="row-input" id="yearEndBonus" placeholder="0.00" step="0.01" min="0" oninput="calc()"></span></div>
       </div>
       <div class="group-foot">
-        底薪、绩效、补贴均按全额入账，请假按 (底薪+绩效+补贴)÷21.75÷8 单列「缺勤扣款」。奖金与补贴是每月默认值，可在「全年逐月明细」里按月覆盖。年终奖单独计税，不并入累计预扣。
+        底薪、绩效、补贴均按全额入账，请假按 (底薪+绩效+补贴)÷21.75÷8 单列「缺勤扣款」。绩效先按评级折算（B 不变、C -15%、D 清零、A +15%、S +30%），全勤奖只在当月一分不缺时发放、金额自己填。奖金/补贴/评级都是每月默认值，可在「全年逐月明细」里按月覆盖。年终奖单独计税，不并入累计预扣。
       </div>
       <div class="crit-warn hidden" id="yebWarn"></div>
     </div>
@@ -1730,20 +1749,20 @@
 
     <!-- 逐月明细 -->
     <div class="group">
-      <div class="group-title">全年逐月明细<span>奖金 / 补贴可逐月改</span></div>
+      <div class="group-title">全年逐月明细<span>奖金 / 补贴 / 评级可逐月改</span></div>
       <div class="card plain">
         <div class="month-table-wrap">
           <table class="month-table">
             <thead>
               <tr>
-                <th>月份</th><th>出勤</th><th>加班费</th><th>奖金</th><th>补贴</th>
+                <th>月份</th><th>出勤</th><th>评级</th><th>加班费</th><th>奖金</th><th>补贴</th>
                 <th>税前</th><th>累计应税</th><th>本月税</th><th>实发</th>
               </tr>
             </thead>
             <tbody id="monthTableBody"></tbody>
             <tfoot>
               <tr>
-                <td>合计</td><td id="ftAttend">—</td><td id="ftOT">¥0</td>
+                <td>合计</td><td id="ftAttend">—</td><td>—</td><td id="ftOT">¥0</td>
                 <td id="ftBonus">¥0</td><td id="ftSub">¥0</td><td id="ftGross">¥0</td>
                 <td>—</td><td class="col-tax" id="ftTax">¥0</td><td class="col-net" id="ftNet">¥0</td>
               </tr>
@@ -1876,7 +1895,7 @@
   <!-- 放在 tab 外面：两个页面都要能看到版本号，否则在日历页没法确认更新到没到 -->
   <div class="footer">
     仅供参考，实际以工资条为准
-    <span class="build" onclick="showBuild()" title="点一下看详情">5c785331</span>
+    <span class="build" onclick="showBuild()" title="点一下看详情">82e3c7aa</span>
   </div>
 </div>
 
@@ -2084,6 +2103,12 @@ var TAX_MONTHLY = [
 
 var BASIC_DEDUCTION = 5000;   // 每月减除费用
 var MONTH_HOURS = 21.75 * 8;  // 月计薪工时
+
+// ── 绩效评级系数 ──
+// 乘的是「绩效奖金」这一项，底薪与补贴不动：B 为基准值，C/D 向下、A/S 向上。
+// 评级按月生效（逐月明细里可单独改），默认值来自工资组成里的下拉。
+var PERF_MULT  = { S: 1.30, A: 1.15, B: 1.00, C: 0.85, D: 0 };
+var PERF_GRADES = ['S', 'A', 'B', 'C', 'D'];
 
 // 年终奖临界点（÷12 后的档位临界，乘回 12 即为奖金临界额）
 var YEB_CRITICAL = [36000, 144000, 300000, 420000, 660000, 960000];
@@ -2303,6 +2328,28 @@ function otPayOf(base, hours) {
   return (base / MONTH_HOURS) * (hours.ot15 * 1.5 + hours.ot2 * 2 + hours.ot3 * 3);
 }
 
+// 绩效评级 → 系数。空值、未知评级一律按 B（不变），
+// 免得手改存档塞进 "C-"/"b" 之类的值时把绩效算成 0。
+function perfFactor(grade) {
+  return PERF_MULT.hasOwnProperty(grade) ? PERF_MULT[grade] : PERF_MULT.B;
+}
+
+// 实际应发的绩效奖金。D 级 0 元是明确的「绩效清零」，不是「没填」——
+// 这里返回 0 与奖金为 0 在金额上等价，但调用方仍能通过 grade 区分。
+function perfBonusOf(bonus, grade) {
+  if (!(bonus > 0)) return 0;
+  return r2(bonus * perfFactor(grade));
+}
+
+// 全勤奖：当月有应出勤工时且一分钟都没缺，才发全额。
+// 金额由调用方给（表单里的「全勤奖」），本函数不写死任何数字。
+function attendBonusOf(hours, amount) {
+  if (!(amount > 0) || !hours) return 0;
+  if (!(hours.required > 0)) return 0;      // 整月无工作日（如数据缺失）不发
+  if (hours.absent > 0) return 0;
+  return r2(amount);
+}
+
 // 这一年算不算「在职」—— 决定要不要逐月扣社保公积金。
 //
 // 判定看的是**工资来源**，不是当月实际到手：只要有工资构成就算在职，
@@ -2317,7 +2364,9 @@ function otPayOf(base, hours) {
 function isEmployedYear(base, monthlyPays) {
   if (base > 0) return true;
   return (monthlyPays || []).some(function(p) {
-    return !!p && ((p.bonus > 0) || (p.sub > 0));
+    // bonusRaw 是评级打折前的绩效：D 级把它打成 0 也只是「这个月拿不到绩效」，
+    // 不代表人没在职，社保该照缴。
+    return !!p && ((p.bonus > 0) || (p.bonusRaw > 0) || (p.sub > 0));
   });
 }
 
@@ -2350,15 +2399,18 @@ function yebTaxOf(yeb) {
 // deductOf 是回调而非两个常数：社保公积金的基数本身就是工资，
 // 传常数会让反推出的税前拿回去正算时对不上（基数变了、扣款也就变了）。
 // 回调由 DOM 层构造，本函数仍不依赖 DOM。
-function grossForNet(targetNet, deductOf, specMonthly) {
+// monthlyExtra 是每月除工资外固定会发的部分（当前只有满勤时的全勤奖），
+// 它进税前收入、也要计税，所以必须一起进二分，否则反推出来的税前偏低。
+function grossForNet(targetNet, deductOf, specMonthly, monthlyExtra) {
+  var extra = monthlyExtra > 0 ? monthlyExtra : 0;
   var netOf = function(g) {
     var d = deductOf(g);
     var list = [];
-    for (var i = 0; i < 12; i++) list.push(g);
+    for (var i = 0; i < 12; i++) list.push(g + extra);
     var rows = accumulateTax(list, d.si, d.hf, specMonthly, true);
     var tax = 0;
     for (var j = 0; j < rows.length; j++) tax += rows[j].tax;
-    return (g * 12 - d.si * 12 - d.hf * 12 - tax) / 12;
+    return ((g + extra) * 12 - d.si * 12 - d.hf * 12 - tax) / 12;
   };
 
   // net 随 gross 单调递增：社保 ~10% + 公积金最高 12% + 个税最高 45%，
@@ -3066,7 +3118,7 @@ function isMonthFilled(y, m) {
 
 // cityPick 不在其中：参保城市是跨年度的设定，单独存 CITY_KEY，
 // 放进按年存档的表单里会导致切年度时城市莫名其妙变回去。
-var FORM_FIELDS = ['baseSalary', 'bonus', 'subsidy', 'yearEndBonus',
+var FORM_FIELDS = ['baseSalary', 'bonus', 'subsidy', 'yearEndBonus', 'attendBonus', 'perfGrade',
   'medTier', 'hfOn', 'siBase', 'hfBase', 'hfRate', 'hfCompanyRate', 'wantNet',
   'cusPension', 'cusMedical', 'cusUnemp',
   'dedChildEdu', 'dedInfant', 'dedContEdu', 'dedHousing', 'dedElderly'];
@@ -3144,6 +3196,9 @@ function buildThemeSelect() {
 var FORM_DEFAULTS = {
   medTier: 't1', hfOn: '1', hfRate: '0.05', hfCompanyRate: '0.05',
   cusPension: '8', cusMedical: '2', cusUnemp: '0.5',
+  // 全勤奖给 150 只是「常见值」，改成 0 或任何数都立即生效；
+  // 评级默认 B（不变），保证老存档打开时金额与升级前一致
+  attendBonus: '150', perfGrade: 'B',
 };
 
 // 逐月覆盖：{ "3": {bonus: 5000, subsidy: 300}, ... }
@@ -3250,11 +3305,21 @@ function monthValue(m, field, fallback) {
   return fallback;
 }
 
-// 全年逐月推演：加班费、出勤折算、累计预扣预缴
+// 某月的绩效评级：逐月表里的覆盖优先，否则用工资组成里的默认评级。
+// 评级是字母而非数字，不能走 monthValue（那里会 parseFloat）。
+function monthGrade(m, fallback) {
+  var o = monthOverrides[m];
+  if (o && PERF_MULT.hasOwnProperty(o.grade)) return o.grade;
+  return PERF_MULT.hasOwnProperty(fallback) ? fallback : 'B';
+}
+
+// 全年逐月推演：加班费、出勤折算、绩效评级、全勤奖、累计预扣预缴
 function calcYear() {
   var base = num('baseSalary');
   var bonusDefault = num('bonus');
   var subDefault = num('subsidy');
+  var gradeDefault = selVal('perfGrade') || 'B';
+  var attendAmount = num('attendBonus');
 
   var si = getSocialIns().total;
   var hf = getHousingFund().total;
@@ -3265,17 +3330,25 @@ function calcYear() {
   for (var m = 1; m <= 12; m++) {
     var h = getMonthHours(calYear, m);
 
-    var bonus = monthValue(m, 'bonus', bonusDefault);
+    // 绩效先按评级折算，折完的金额才是这个月真正进工资条的绩效，
+    // 也是缺勤扣款基数的一部分 —— 绩效被扣了，请假扣钱不该还按原额算。
+    var grade = monthGrade(m, gradeDefault);
+    var bonusRaw = monthValue(m, 'bonus', bonusDefault);
+    var bonus = perfBonusOf(bonusRaw, grade);
     var sub = monthValue(m, 'subsidy', subDefault);
     // 固定工资全额入账，请假单独列一行扣掉 —— 与工资条的写法一致，
     // 也让「扣了多少」一眼可见，而不是混在底薪里看不出来
     var fixed = base + bonus + sub;
+    // 没有工资构成就不发全勤奖：否则三个输入框全空时，
+    // 默认的 150 会凭空造出一笔「税前 150」，像是算错了
+    var attend = fixed > 0 ? attendBonusOf(h, attendAmount) : 0;
     var absence = absenceDeductOf(fixed, h);
     var otPay = otPayOf(base, h);
-    var gross = Math.max(0, fixed + otPay - absence);
+    var gross = Math.max(0, fixed + attend + otPay - absence);
 
     months.push({ m: m, hours: h, basePay: base, otPay: otPay, absence: absence,
-                  bonus: bonus, sub: sub, gross: gross });
+                  bonus: bonus, bonusRaw: bonusRaw, grade: grade, attend: attend,
+                  sub: sub, gross: gross });
     grossList.push(gross);
   }
 
@@ -3334,10 +3407,11 @@ function calc() {
 
 // 全年各项合计，多处要用，算一次传下去
 function sumYear(months) {
-  var t = { gross: 0, net: 0, tax: 0, ot: 0, bonus: 0, sub: 0 };
+  var t = { gross: 0, net: 0, tax: 0, ot: 0, bonus: 0, sub: 0, attend: 0 };
   months.forEach(function(x) {
     t.gross += x.gross; t.net += x.net; t.tax += x.tax;
     t.ot += x.otPay; t.bonus += x.bonus; t.sub += x.sub;
+    t.attend += x.attend || 0;
   });
   return t;
 }
@@ -3364,6 +3438,24 @@ function renderMonthDetail(cur) {
   $('rowAbsenceLine').style.display = hasAbs ? '' : 'none';
   setText('rowAbsence', fmtNeg(cur.absence));
   setMoney('rowBonus', cur.bonus);
+  // 绩效被评级改过时把算式写出来，否则「填了 5000 只发 4250」会像算错了
+  var f = perfFactor(cur.grade);
+  setText('bonusNote', cur.bonusRaw > 0 && cur.grade !== 'B'
+    ? '（' + cur.grade + ' 级 ' + fmt0(cur.bonusRaw) + ' × ' +
+      (f * 100).toFixed(0) + '%）' : '');
+
+  // 全勤奖：配了金额就占一行，没拿到时明说原因，不然用户只能自己去猜。
+  // 固定工资为 0（什么都还没填）时整行不出现 —— 否则会显示「有缺勤，不发」，
+  // 看着像真请了假，实际只是没填工资。
+  var attendCfg = num('attendBonus');
+  var hasFixedPay = cur.basePay + cur.bonus + cur.sub > 0;
+  var showAttend = attendCfg > 0 && cur.hours.required > 0 && hasFixedPay;
+  $('rowAttendLine').style.display = showAttend ? '' : 'none';
+  if (showAttend) {
+    setMoney('rowAttend', cur.attend);
+    setText('attendBonusNote', cur.attend > 0 ? '（满勤）' : '（有缺勤，不发）');
+  }
+
   setMoney('rowSubsidy', cur.sub);
   setMoney('rowOT', cur.otPay);
   setMoney('rowGross', cur.gross);
@@ -3374,6 +3466,8 @@ function renderMonthDetail(cur) {
 
   var h = cur.hours;
   setText('attendNote', h.absent > 0 ? '' : '（满勤）');
+  // 选中的月份可能被逐月表改过评级，这里以「本月实际生效」为准
+  setText('perfNote', '（本月 ' + cur.grade + ' 级 × ' + (f * 100).toFixed(0) + '%）');
   // 把扣款口径写在这一行，用户能直接对上工资条
   var fixedPay = cur.basePay + cur.bonus + cur.sub;
   setText('absNote', h.absent > 0
@@ -3470,6 +3564,11 @@ function buildMonthTable() {
     rows += '<tr id="mrow-' + m + '">' +
       '<td>' + m + '月</td>' +
       '<td id="mc-attend-' + m + '">—</td>' +
+      '<td><select class="mi-grade" id="mi-grade-' + m +
+        '" onchange="setOverride(' + m + ',\'grade\',this.value)">' +
+        PERF_GRADES.map(function(g) {
+          return '<option value="' + g + '">' + g + '</option>';
+        }).join('') + '</select></td>' +
       '<td id="mc-ot-' + m + '">¥0</td>' +
       '<td><input type="number" step="0.01" min="0" id="mi-bonus-' + m +
         '" oninput="setOverride(' + m + ',\'bonus\',this.value)"></td>' +
@@ -3498,6 +3597,10 @@ function updateMonthTable(months, sel) {
     $('mc-attend-' + x.m).textContent = x.hours.absent > 0
       ? '缺' + x.hours.absent.toFixed(1) + 'h'
       : (x.hours.required > 0 ? '满勤' : '—');
+    // 评级下拉显示该月实际生效的等级（逐月覆盖 > 全局默认），
+    // 这样改全局评级时整列立刻跟着变，看得见影响范围
+    var gEl = $('mi-grade-' + x.m);
+    if (gEl && gEl.value !== x.grade) gEl.value = x.grade;
     $('mc-ot-' + x.m).textContent    = '¥' + fmt0(x.otPay);
     $('mc-gross-' + x.m).textContent = '¥' + fmt0(x.gross);
     $('mc-cum-' + x.m).textContent   = '¥' + fmt0(x.cumTaxable);
@@ -3760,7 +3863,9 @@ function calcReverse() {
       hf: housingFundOf(city, hfFixed > 0 ? hfFixed : g, rate, comp, on).total,
     };
   };
-  out.textContent = '¥' + fmt(grossForNet(target, deductOf, getSpecialDeduction()));
+  // 目标到手是「月均」，全勤奖按月足额计入：一年 12 个月都满勤才拿得到全额，
+  // 与反推里的「固定月薪 × 12 + 每月全勤奖 × 12」口径一致
+  out.textContent = '¥' + fmt(grossForNet(target, deductOf, getSpecialDeduction(), num('attendBonus')));
 }
 
 function renderYebWarning(yeb) {
